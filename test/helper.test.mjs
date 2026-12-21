@@ -125,3 +125,16 @@ test('embed fails an edge that starts inside its own icon', () => {
 
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
+
+test('embed finds the Kubernetes icons beside the AWS set and takes a service icon at 32 as a group corner', () => {
+  const cache = path.join(tmp, 'cache');
+  fs.mkdirSync(path.join(cache, 'aws-architecture-icons', 'k8s'), { recursive: true });
+  fs.writeFileSync(path.join(cache, 'aws-architecture-icons', 'k8s', 'K8s_deploy.svg'), standIn('#326CE5'));
+  const k8sSrc = path.join(tmp, 'k8s.src.svg');
+  fs.writeFileSync(k8sSrc, `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 960 640"><title>t</title><desc>d</desc>
+  <aws-icon name="Arch_AWS-Lambda_48" x="504" y="136" size="32"/>
+  <aws-icon name="K8s_deploy" x="576" y="320" size="48"/></svg>`);
+  const r = spawnSync('node', [helper, 'embed', k8sSrc, path.join(tmp, 'k8s.svg')], { env: { ...process.env, AWS_ICONS_DIR: icons, XDG_CACHE_HOME: cache }, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /2 icons embedded/);
+});
