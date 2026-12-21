@@ -189,6 +189,7 @@ the group icon before the first node.
 | Private subnet | `Private-subnet_32` | `#00A4A6` | solid |
 | Security group | none | `#DD344C` | solid |
 | Auto Scaling group | `Auto-Scaling-group_32` | `#ED7100` | dashed `6 4` |
+| Amazon EKS cluster | the service icon, at 32 | `#ED7100` | dashed `6 4` |
 | Corporate data center | `Corporate-data-center_32` | `#7D8998` | solid |
 | Generic group (a stack, a tier) | none | `#7D8998` | dashed `6 4` |
 
@@ -199,6 +200,31 @@ the group icon before the first node.
   its stacks deploy to. Managed services with no VPC attachment stay out of the VPC box.
 - Size each group to its contents plus the 24px padding: no empty column or row inside.
 - At most three levels of nesting. Deeper than that is a second diagram.
+
+**Workloads on a platform**
+
+A service icon stands for the service, not for what runs on it. For workloads on
+Amazon EKS, draw one group for the cluster with the service icon in its corner, and
+give each workload inside its own icon and its own name. Never use the Amazon EKS
+service icon for a workload: it means the cluster.
+
+- Cluster group: `<aws-icon name="Arch_Amazon-Elastic-Kubernetes-Service_48" size="32"/>`
+  flush in the corner, label "Amazon EKS cluster".
+- Workloads: the Kubernetes project's icons, which `fetch` downloads from
+  `kubernetes/community` beside the AWS set. `find K8s_` lists them. Draw them at 48.
+  If the list is empty, `raw.githubusercontent.com` is blocked: say so and ask for it
+  to be allowed, then run `fetch` again. Don't fall back to the EKS icon.
+
+| Workload | Icon |
+| --- | --- |
+| An app (Deployment, Rollout) | `K8s_deploy` |
+| A stateful app | `K8s_sts` |
+| A DaemonSet, a Job, a CronJob | `K8s_ds`, `K8s_job`, `K8s_cronjob` |
+| An ingress gateway or Ingress | `K8s_ing` |
+| A Service drawn on its own | `K8s_svc` |
+
+- Name line: the workload's own name (`orders-api`), not "Amazon EKS". Several
+  workloads that act as one are one node with the names in the sublabel.
 
 **Edges**
 
@@ -321,6 +347,6 @@ Look at the rendered PNG, not the source, and check each line:
 - Don't use Mermaid, Graphviz or any auto-layout for the final picture.
 - Don't draw boxes around single icons, add drop shadows, or tint the canvas.
 - Don't mix icon sizes among service nodes, or mix service and resource icons for the same thing.
-- Don't commit the icon package, and don't fetch icons from third-party mirrors.
+- Don't commit the icon package or the Kubernetes icons, and don't fetch icons from third-party mirrors.
 - Don't label a node with a logical ID, or draw one node per CloudFormation resource.
 

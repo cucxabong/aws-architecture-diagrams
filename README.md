@@ -43,6 +43,8 @@ by itself. `skills/aws-architecture-diagram/reference/lede.md` lists the kinds.
 `aws-icons.mjs fetch` reads the package link from https://aws.amazon.com/architecture/icons/ and unzips it to
 `~/.cache/aws-architecture-icons/<release>/`. Later runs use that copy and touch no network. `AWS_ICONS_DIR` names
 a copy elsewhere, `AWS_ICONS_ZIP` a zip you downloaded by hand, and `fetch --update` looks for a newer release.
+`fetch` also downloads the Kubernetes project's icons (`kubernetes/community`) to
+`~/.cache/aws-architecture-icons/k8s/`, for workloads on Amazon EKS; `find K8s_` lists them.
 
 ## Develop
 

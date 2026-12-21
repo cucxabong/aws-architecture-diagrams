@@ -10,6 +10,10 @@ import path from 'node:path';
 const PAGE = 'https://aws.amazon.com/architecture/icons/';
 const CACHE = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'aws-architecture-icons');
 const CURRENT = path.join(CACHE, 'current');
+// Workloads on Amazon EKS use the Kubernetes project's own icons (kubernetes/community), indexed as K8s_<kind>.
+const K8S_DIR = path.join(CACHE, 'k8s');
+const K8S_URL = 'https://raw.githubusercontent.com/kubernetes/community/master/icons/svg/resources/unlabeled/';
+const K8S_KINDS = ['deploy', 'sts', 'ds', 'pod', 'job', 'cronjob', 'svc', 'ing', 'hpa', 'cm', 'secret', 'ns'];
 const die = (msg) => { console.error(msg); process.exit(1); };
 
 // The local copy: AWS_ICONS_DIR (an unzipped package anywhere on this machine) or the one `fetch` cached.
@@ -48,6 +52,18 @@ async function fetchIcons(update) {
   return dir;
 }
 
+// Downloads the Kubernetes icons that are missing. A failure only warns: diagrams without workloads still work.
+async function fetchK8sIcons(update) {
+  fs.mkdirSync(K8S_DIR, { recursive: true });
+  for (const kind of K8S_KINDS) {
+    const file = path.join(K8S_DIR, `K8s_${kind}.svg`);
+    if (fs.existsSync(file) && !update) continue;
+    const res = await fetch(K8S_URL + `${kind}.svg`).catch(() => null);
+    if (!res?.ok) { console.error(`Kubernetes icon "${kind}" not downloaded: allow raw.githubusercontent.com and run fetch again.`); continue; }
+    fs.writeFileSync(file, Buffer.from(await res.arrayBuffer()));
+  }
+}
+
 function load() {
   const dir = iconsDir();
   if (!dir || !fs.existsSync(dir)) die('No local icons. Run `node aws-icons.mjs fetch`, or set AWS_ICONS_DIR to an unzipped package.');
@@ -59,6 +75,8 @@ function load() {
     if (/^Arch[_-]/.test(key) && !/_48$/.test(key)) continue;
     index[key] = f;
   }
+  if (fs.existsSync(K8S_DIR))
+    for (const f of fs.readdirSync(K8S_DIR)) if (f.endsWith('.svg')) index[path.basename(f, '.svg')] = path.relative(dir, path.join(K8S_DIR, f));
   return { dir, index };
 }
 
@@ -129,7 +147,8 @@ function embed(input, output) {
     }
     if (![x, y, size].every(Number.isFinite)) problems.push(`${name}: x, y and size are required`);
     if (x % 4 || y % 4) problems.push(`${name}: x=${x} y=${y} is off the 4px grid`);
-    if (name.startsWith('Arch_') && size < 40) problems.push(`${name}: service icons render at 48 or 64`);
+    // 32 is a service icon in the corner of its group (an Amazon EKS cluster).
+    if (name.startsWith('Arch_') && size < 40 && size !== 32) problems.push(`${name}: service icons render at 48 or 64, or at 32 as a group's corner icon`);
     count++;
     const data = fs.readFileSync(path.join(dir, index[name])).toString('base64');
     return `<image x="${x}" y="${y}" width="${size}" height="${size}" href="data:image/svg+xml;base64,${data}"/>`;
@@ -256,7 +275,7 @@ function drawio(input, output) {
 }
 
 const [cmd, ...args] = process.argv.slice(2);
-if (cmd === 'fetch') console.log(await fetchIcons(args.includes('--update')));
+if (cmd === 'fetch') { const dir = await fetchIcons(args.includes('--update')); await fetchK8sIcons(args.includes('--update')); console.log(dir); }
 else if (cmd === 'find') console.log(search(load().index, args).join('\n') || 'no match');
 else if (cmd === 'embed' && args.length === 2) embed(...args);
 else if (cmd === 'png' && args.length === 2) await png(...args);
